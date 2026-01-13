@@ -1,0 +1,29 @@
+name: Free Windows RDP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+    - name: Install Tailscale
+      run: |
+        choco install tailscale -y
+
+    - name: Connect to Tailscale
+      run: |
+        tailscale up --authkey ${{ secrets.TS_AUTHKEY }}
+
+    - name: Enable RDP
+      run: |
+        net user runneradmin Password123!
+        net localgroup administrators runneradmin /add
+        reg add "HKLM\\System\\CurrentControlSet\\Control\\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f
+        Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+    - name: Keep Alive
+      run: |
+        ping -t localhost
